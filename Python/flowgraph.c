@@ -2279,6 +2279,47 @@ optimize_load_const(PyObject *const_cache, cfg_builder *g, PyObject *consts) {
     return SUCCESS;
 }
 
+
+static int
+optimize_basic_block_cse583(PyObject *const_cache, basicblock *bb, PyObject *consts)
+{    
+    // cfg_instr nop;    
+    for (int i = 0; i < bb->b_iused; i++) {
+        cfg_instr *inst = &bb->b_instr[i];
+        // cfg_instr *target;
+        int opcode = inst->i_opcode;
+        int oparg = inst->i_oparg;
+      
+        int nextopcode = i+1 < bb->b_iused ? bb->b_instr[i+1].i_opcode : 0;
+        int nextoparg = i+1 < bb->b_iused ? bb->b_instr[i+1].i_oparg : 0;
+        assert(!IS_ASSEMBLER_OPCODE(opcode));
+        if (opcode == LOAD_SMALL_INT || opcode == LOAD_FAST) {
+            int int_loaded = oparg;
+            if (nextopcode == STORE_FAST) {    
+                int location = nextoparg;
+                for (int j = i + 2; j < bb->b_iused; j++) {
+                    cfg_instr *lookahead_inst = &bb->b_instr[j];
+                    int lookahead_opcode = lookahead_inst->i_opcode;
+                    int lookahead_oparg = lookahead_inst->i_oparg;
+
+                    // Check for stores that modify the propagated variable
+                    if (lookahead_opcode == STORE_FAST && lookahead_oparg == location) {
+                        break;
+                    }
+                    else if (lookahead_opcode == LOAD_FAST && lookahead_oparg == location) {
+                        INSTR_SET_OP1(lookahead_inst, LOAD_SMALL_INT, int_loaded);                        
+                    }
+                }
+            }
+        }
+        
+    }
+
+    return SUCCESS;
+error:
+    return ERROR;
+}
+
 static int
 optimize_basic_block(PyObject *const_cache, basicblock *bb, PyObject *consts)
 {
@@ -2530,6 +2571,7 @@ optimize_cfg(cfg_builder *g, PyObject *consts, PyObject *const_cache, int firstl
     RETURN_IF_ERROR(optimize_load_const(const_cache, g, consts));
     for (basicblock *b = g->g_entryblock; b != NULL; b = b->b_next) {
         RETURN_IF_ERROR(optimize_basic_block(const_cache, b, consts));
+        // RETURN_IF_ERROR(optimize_basic_block_cse583(const_cache, b, consts));
     }
     RETURN_IF_ERROR(remove_redundant_nops_and_pairs(g->g_entryblock));
     RETURN_IF_ERROR(remove_unreachable(g->g_entryblock));
