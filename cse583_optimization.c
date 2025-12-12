@@ -32,7 +32,7 @@ optimize_basic_block_cse583(PyObject *const_cache, basicblock *bb, PyObject *con
         int nextopcode = i+1 < bb->b_iused ? bb->b_instr[i+1].i_opcode : 0;
         int nextoparg = i+1 < bb->b_iused ? bb->b_instr[i+1].i_oparg : 0;
         assert(!IS_ASSEMBLER_OPCODE(opcode));
-        if (opcode == LOAD_SMALL_INT || opcode == LOAD_FAST) {
+        if (opcode == LOAD_SMALL_INT || opcode == LOAD_FAST || opcode == LOAD_CONST) {
             int int_loaded = oparg;
             if (nextopcode == STORE_FAST) {    
                 int location = nextoparg;
@@ -45,9 +45,9 @@ optimize_basic_block_cse583(PyObject *const_cache, basicblock *bb, PyObject *con
                     if (lookahead_opcode == STORE_FAST && lookahead_oparg == location) {
                         break;
                     }
-                    else if (lookahead_opcode == LOAD_FAST && lookahead_oparg == location) {
-                        INSTR_SET_OP1(lookahead_inst, LOAD_SMALL_INT, int_loaded);                        
-                    }
+                    // else if (lookahead_opcode == LOAD_FAST && lookahead_oparg == location) {
+                    //     INSTR_SET_OP1(lookahead_inst, LOAD_SMALL_INT, int_loaded);                        
+                    // }
                 }
             }
         }
@@ -62,21 +62,21 @@ error:
 
 static bool check_liveness_naive(basicblock *entryblock, basicblock *currentblock, int location)
 {
-    conservative = true
+    bool conservative = true;
 
     for (basicblock *b = entryblock; b != NULL; b = b->b_next) {
         if (b == currentblock) {
             continue;
         } else {
             for (int i = 0; i < b->b_iused; i++) {
-                instr = &b->b_instr[i];
+                cfg_instr *instr = &b->b_instr[i];
                 int opcode = instr->i_opcode;
-                int oparg = inst->i_oparg;
+                int oparg = instr->i_oparg;
                 
                 if (opcode == LOAD_FAST && oparg == location) {
                     return true;
                 } else if (conservative) {
-                    if (opcode == PRECALL || opcode == CALL || opcode == KW_NAMES || opcode == IMPORT_NAME || opcode == IMPORT_FROM || opcode == IMPORT_STAR || opcode == LOAD_BUILD_CLASS || opcode == LOAD_GLOBAL || opcode == LOAD_DEREF || opcode == GET_ITER || opcode == FOR_ITER || opcode == GET_AITER || opcode == GET_ANEXT || opcode == SEND || opcode == YIELD_FROM || opcode == YIELD_VALUE || opcode == AWAIT) {
+                    if (opcode == CALL || opcode == IMPORT_NAME || opcode == IMPORT_FROM || opcode == LOAD_BUILD_CLASS || opcode == LOAD_GLOBAL || opcode == LOAD_DEREF || opcode == GET_ITER || opcode == FOR_ITER || opcode == GET_AITER || opcode == GET_ANEXT || opcode == SEND || opcode == YIELD_VALUE) {
                         return true;
                     }
                 }
@@ -103,8 +103,6 @@ optimize_basic_block_cse583_new(PyObject *const_cache, basicblock *bb, PyObject 
             int int_loaded = oparg;
             if (nextopcode == STORE_FAST) {    
                 int location = nextoparg;
-
-                bool live_naive = check_liveness_naive(entryblock, bb, location);
                 
                 for (int j = i + 2; j < bb->b_iused; j++) {
                     cfg_instr *lookahead_inst = &bb->b_instr[j];
@@ -115,22 +113,15 @@ optimize_basic_block_cse583_new(PyObject *const_cache, basicblock *bb, PyObject 
                     if (lookahead_opcode == STORE_FAST && lookahead_oparg == location) {
                         break;
                     }
-                    else if (lookahead_opcode == PRECALL || lookahead_opcode == CALL || lookahead_opcode == KW_NAMES || lookahead_opcode == IMPORT_NAME || lookahead_opcode == IMPORT_FROM || lookahead_opcode == IMPORT_STAR || lookahead_opcode == LOAD_BUILD_CLASS || lookahead_opcode == LOAD_GLOBAL || lookahead_opcode == LOAD_DEREF || lookahead_opcode == GET_ITER || lookahead_opcode == FOR_ITER || lookahead_opcode == GET_AITER || lookahead_opcode == GET_ANEXT || lookahead_opcode == SEND || lookahead_opcode == YIELD_FROM || lookahead_opcode == YIELD_VALUE || lookahead_opcode == AWAIT) {
-                        live_naive = true;
+                    else if (lookahead_opcode == CALL || lookahead_opcode == IMPORT_NAME || lookahead_opcode == IMPORT_FROM || lookahead_opcode == LOAD_BUILD_CLASS || lookahead_opcode == LOAD_GLOBAL || lookahead_opcode == LOAD_DEREF || lookahead_opcode == GET_ITER || lookahead_opcode == FOR_ITER || lookahead_opcode == GET_AITER || lookahead_opcode == GET_ANEXT || lookahead_opcode == SEND || lookahead_opcode == YIELD_VALUE) {
                         break;
                     }
                     else if (lookahead_opcode == LOAD_FAST && lookahead_oparg == location) {
                         INSTR_SET_OP1(lookahead_inst, LOAD_SMALL_INT, int_loaded);
                     }
                 }
-
-                if (!live_naive) {
-                    INSTR_SET_OP0(inst, NOP);
-                    INSTR_SET_OP0(&bb->b_instr[i+1], NOP);
-                }
             }
         }
-
     }
 
     return SUCCESS;

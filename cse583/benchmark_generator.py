@@ -42,11 +42,11 @@ def write_test(output_path: Path, n_vars: int, n_ops: int, dtype: str, ops: tupl
 
 
 if __name__ == "__main__":
-    root = Path(__file__).parent
+    root = Path(__file__).parent / "tests"
 
     random.seed(583)
-    write_test(root / "test_large-int.py", n_vars=100, n_ops=1000, dtype="int", ops=("+", "-", "*"))
-    write_test(root / "test_large-float.py", n_vars=100, n_ops=1000, dtype="float", ops=("+", "-", "*"))
-    write_test(root / "test_large-complex.py", n_vars=100, n_ops=1000, dtype="complex", ops=("+", "-", "*"))
-    write_test(root / "test_large-str.py", n_vars=100, n_ops=1000, dtype="str", ops=("+", ))
-    write_test(root / "test_large-bool.py", n_vars=100, n_ops=1000, dtype="bool", ops=("&", "|", "^"))
+    write_test(root / "benchmark-large-int.py", n_vars=100, n_ops=1000, dtype="int", ops=("+", "-", "*"))
+    write_test(root / "benchmark-large-float.py", n_vars=100, n_ops=1000, dtype="float", ops=("+", "-", "*"))
+    write_test(root / "benchmark-large-complex.py", n_vars=100, n_ops=1000, dtype="complex", ops=("+", "-", "*"))
+    write_test(root / "benchmark-large-str.py", n_vars=100, n_ops=1000, dtype="str", ops=("+", ))
+    write_test(root / "benchmark-large-bool.py", n_vars=100, n_ops=1000, dtype="bool", ops=("&", "|", "^"))

@@ -5,8 +5,9 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14.0"
 dependencies = [
-    "matplotlib>=3.10.7",
+    "matplotlib>=3.10.8",
     "numpy>=2.3.5",
+    "pyper>=1.1.2",
     "pyperf>=2.9.0",
     "scipy>=1.16.3",
 ]
